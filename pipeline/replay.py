@@ -3,7 +3,7 @@ from collections import Counter
 
 import requests
 
-from .data import REPORTS, features, sample, save_json
+from .data import sample, save_json
 from .events import database, lookup
 from .experiment import time_at
 

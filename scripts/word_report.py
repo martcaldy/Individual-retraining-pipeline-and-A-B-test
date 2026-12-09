@@ -41,12 +41,15 @@ def main():
     pictures = [("airflow_control", "Контрольная партия. Задача обучения пропущена."),
                 ("airflow_shifted", "Партия с дрейфом. Выполнены обучение и регистрация B."),
                 ("registry_before", "Registry при открытии эксперимента."),
-                ("registry_after", "Registry после решения по бизнес-метрике.")]
+                ("registry_after", "Registry после решения по бизнес-метрике."),
+                ("airflow_final", "Задача оценки A/B-теста после закрытия окна."),
+                ("registry_controlled_release", "Отдельная техническая проверка. Выпуск кандидата и архивирование прежней версии.")]
     available = [(file, title) for file, title in pictures if (REPORTS / "screens" / (file + ".png")).is_file()]
     for i, (file, title) in enumerate(available):
         if i % 2 == 0:
             doc.add_page_break()
-            doc.add_heading("Демонстрация в Airflow" if i == 0 else "Версии моделей в MLflow", 1)
+            headings = ["Демонстрация в Airflow", "Версии моделей в MLflow", "Итог эксперимента и проверка выпуска"]
+            doc.add_heading(headings[i // 2], 1)
         doc.add_paragraph(title)
         doc.add_picture(str(REPORTS / "screens" / (file + ".png")), width=Cm(16.3))
     doc.save(REPORTS / "Отчёт_пайплайн_и_AB.docx")

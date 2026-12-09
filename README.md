@@ -4,6 +4,15 @@
 
 ## Первый запуск
 
+В проверенном прогоне группы получили по 4 500 заявок. Условный доход составил 5,18 на заявку у A и 1,24 у B. Основной эксперимент сохранил A в Production. Успешный выпуск проверен отдельно на контролируемых исходах. [Отчёт Word со снимками](reports/Отчёт_пайплайн_и_AB.docx) · [Отчёт для чтения на GitHub](reports/ОТЧЁТ.md) · [Проверка 9 000 исходов](reports/audit.json)
+
+Скачайте репозиторий следующими командами или откройте существующую рабочую копию.
+
+```powershell
+git clone https://github.com/martcaldy/Individual-retraining-pipeline-and-A-B-test.git
+Set-Location Individual-retraining-pipeline-and-A-B-test
+```
+
 Откройте PowerShell в каталоге этого задания. Запустите Docker Desktop. Для первой сборки нужен интернет для загрузки образов, Python-пакетов и открытого архива UCI. В использованной конфигурации Docker располагает примерно 8 ГБ памяти. Порты по умолчанию — 18080, 15000 и 18081. При необходимости скопируйте `.env.example` в `.env` и измените значения до запуска.
 
 ```powershell
@@ -21,7 +30,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\run.ps1
 
    ```powershell
    docker compose build worker
-   docker compose up -d --no-build
+   docker compose up -d --no-build --wait --wait-timeout 300
    docker compose ps
    docker compose exec -T worker python -m pipeline.cli smoke
    docker compose exec -T worker python -m pipeline.cli init
@@ -56,7 +65,32 @@ powershell -ExecutionPolicy Bypass -File .\scripts\run.ps1
 
 ## Повтор и диагностика
 
+Для живой демонстрации после завершения основного эксперимента отправьте ещё одну заявку на текущую Production-версию. Возьмите признаки из сохранённого примера и пришлите исторический ответ вторым запросом. Поле `version` в первом ответе показывает фактически обслужившую модель. Второй ответ содержит реакцию и рассчитанный доход.
+
+```powershell
+$event = Import-Csv -LiteralPath '.\reports\event_examples.csv' | Select-Object -First 1
+$requestId = 'defense-' + $event.id
+$body = @{ experiment = 'live'; id = $requestId; features = ($event.features | ConvertFrom-Json) }
+Invoke-RestMethod -Method Post -Uri 'http://localhost:18081/predict' -ContentType 'application/json' -Body ($body | ConvertTo-Json -Depth 6)
+$feedback = @{ experiment = 'live'; id = $requestId; actual = [int]$event.actual }
+Invoke-RestMethod -Method Post -Uri 'http://localhost:18081/feedback' -ContentType 'application/json' -Body ($feedback | ConvertTo-Json)
+```
+
+В MLflow 2.22.2 интерфейс Registry по умолчанию показывает псевдонимы моделей. Чтобы увидеть стадии, откройте **Models → bank-deposit**, закройте приветствие кнопкой **Try it now**, выключите **New model registry UI** и подтвердите выбор кнопкой **Disable**. В таблице появится столбец Stage.
+
+Файл `requirements-linux.lock.txt` содержит точные версии 177 пакетов проверенного Linux-окружения. Проверка установленных зависимостей внутри контейнера выполняется командой `docker compose exec -T worker pip check`.
+
+Чтобы пересобрать копию для Word после нового опыта, сначала обновите Markdown командой `docker compose exec -T worker python -m pipeline.report`. Снимки из `reports/screens` автоматически попадут в документ. Для новых снимков запускайте сценарий `before` при открытом эксперименте, а `after` — после выполнения `controls`. Команды используют установленный Microsoft Edge и утилиту uv на Windows. При нестандартных портах задайте переменные `AIRFLOW_PORT` и `MLFLOW_PORT` также в текущем PowerShell.
+
+```powershell
+uv run --no-project --with playwright python scripts/screenshots.py before
+uv run --no-project --with playwright python scripts/screenshots.py after
+uv run --no-project --with python-docx python scripts/word_report.py
+```
+
 `docker compose stop` останавливает стенд. `docker compose start` запускает сохранённые контейнеры. Именованные тома хранят базу Registry, артефакты моделей, события и историю Airflow. Повторный расчёт закрытого эксперимента возвращает сохранённый результат. Для независимого повторения используйте свежую копию проекта, свободные порты в `.env` и отдельное имя `COMPOSE_PROJECT_NAME` в той же `.env`. Данные UCI будут загружены при инициализации, если исходный архив отсутствует.
+
+В одном стенде зарезервирован один набор из 9 000 строк. После закрытия эксперимента повторная проверка той же партии сохраняет статус и исходные результаты. Два независимых каталога `reports` можно сверить командой `python scripts/compare_runs.py reports <путь_ко_второму_каталогу_reports>`. Она проверит разбиение, протокол, решения и все заявки, включая вероятность, назначенную группу и финансовый результат.
 
 При ошибке сначала посмотрите задачу в Airflow и ответ рабочего сервиса. Сбой загрузки модели диагностируется в логах роутера или MLflow. Если недоступен Docker Engine, запустите Docker Desktop и дождитесь успешного ответа `docker info`.
 

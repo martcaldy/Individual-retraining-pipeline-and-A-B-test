@@ -91,12 +91,18 @@ def evaluate():
                 raise ValueError("Invalid arm size or version")
         result = summarize(frame)
         a, b = plan["versions"]["A"], plan["versions"]["B"]
-        if result["decision"] == "promote":
-            stages = promote(MODEL, a, b)
-        else:
-            stages = {v.version: v.current_stage for v in registry_versions()}
+        stages = apply_decision(result, MODEL, a, b)
         result.update(stages=stages, window_end=row["clock_end"], scenario=plan["scenario"])
         db.execute("UPDATE experiments SET status='closed', result=? WHERE id='formal'", (json.dumps(result),))
         frame.to_csv(REPORTS / "predictions_feedback.csv.gz", index=False)
         frame.groupby("arm").head(3).to_csv(REPORTS / "event_examples.csv", index=False)
     return save_json("ab_result.json", result)
+
+
+def apply_decision(result, name, a, b):
+    if result["decision"] == "promote":
+        return promote(name, a, b)
+    states = {v.version: v.current_stage for v in registry_versions(name)}
+    if result["decision"] != "retain" or states.get(a) != "Production":
+        raise RuntimeError(f"Unexpected production state for {name}: {states}")
+    return states

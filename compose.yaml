@@ -1,4 +1,9 @@
 name: bank-ab-homework
+x-health: &health
+  interval: 10s
+  timeout: 5s
+  retries: 20
+  start_period: 15s
 x-ml: &ml
   image: bank-ab-ml:local
   working_dir: /project
@@ -13,23 +18,40 @@ x-ml: &ml
 services:
   mlflow:
     <<: *ml
+    healthcheck:
+      <<: *health
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:5000/health', timeout=3).read()"]
     command: mlflow server --host 0.0.0.0 --port 5000 --workers 1 --backend-store-uri sqlite:////project/state/registry.db --artifacts-destination /project/state/artifacts
     ports:
       - "127.0.0.1:${MLFLOW_PORT:-15000}:5000"
   router:
     <<: *ml
+    healthcheck:
+      <<: *health
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3).read()"]
     depends_on: [mlflow]
-    command: gunicorn -w 1 --threads 4 --timeout 180 -b 0.0.0.0:8000 pipeline.router:app
+    command: gunicorn -w 1 --threads 4 --timeout 180 --access-logfile - -b 0.0.0.0:8000 pipeline.router:app
     ports:
       - "127.0.0.1:${ROUTER_PORT:-18081}:8000"
   worker:
     <<: *ml
+    healthcheck:
+      <<: *health
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/ready', timeout=3).read()"]
     build: .
-    depends_on: [mlflow, router]
+    depends_on:
+      mlflow:
+        condition: service_healthy
+      router:
+        condition: service_healthy
     command: gunicorn -w 1 --threads 2 --timeout 7200 -b 0.0.0.0:8000 pipeline.worker:app
   airflow:
     image: apache/airflow:2.10.5-python3.11
-    command: standalone
+    healthcheck:
+      <<: *health
+      test: ["CMD", "python", "-c", "import json; from urllib.request import urlopen; assert json.load(urlopen('http://127.0.0.1:8080/health',timeout=3))['scheduler']['status']=='healthy'"]
+    # PID files belong to the previous container when the Airflow volume is reused.
+    command: ["bash", "-ec", "rm -f /opt/airflow/airflow-webserver.pid /opt/airflow/airflow-webserver-monitor.pid && exec airflow standalone"]
     environment:
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
       AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"

@@ -1,15 +1,10 @@
-import json
-from pathlib import Path
-
 import joblib
 import mlflow
 import mlflow.sklearn
 import numpy as np
-import pandas as pd
 from mlflow import MlflowClient
 from sklearn.base import clone
 from sklearn.compose import make_column_transformer, make_column_selector
-from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, precision_score, recall_score, roc_auc_score
 from sklearn.model_selection import TimeSeriesSplit

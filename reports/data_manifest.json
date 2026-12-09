@@ -1,0 +1,59 @@
+{
+  "source": "https://archive.ics.uci.edu/static/public/222/bank+marketing.zip",
+  "zip_sha256": "e0bf5f5de5b846e2f18e9d90606637267d46dfa260e0f17bb12e605db5efbeb4",
+  "csv_sha256": "74adfc578bf77a7ff4bb1ba4a9f8709d9e3c6907342959c2c8416847e0afb4d8",
+  "splits": {
+    "baseline": {
+      "rows": 14415,
+      "first_id": 1,
+      "last_id": 16474,
+      "row_ids_sha256": "7a327a0368a7381ec632bdd4c194247557abfb64d999af3d3d21ee56f2dc0d1a"
+    },
+    "control": {
+      "rows": 2060,
+      "first_id": 0,
+      "last_id": 16472,
+      "row_ids_sha256": "ae629e2d81c625f1df69cc0fa2c7c71c4c91729be97f77370491a794ef939841"
+    },
+    "train": {
+      "rows": 8237,
+      "first_id": 16475,
+      "last_id": 24711,
+      "row_ids_sha256": "361f1fa075bfc869988d6250744e80888b55f7a5a6e361feeae6c6ae401eacb1"
+    },
+    "validation": {
+      "rows": 4119,
+      "first_id": 24712,
+      "last_id": 28830,
+      "row_ids_sha256": "75445f837f85f2b43b29890c448f0fc3434c2f218166490c22879f1c1e2c36d0"
+    },
+    "reserve": {
+      "rows": 12357,
+      "first_id": 28831,
+      "last_id": 41187,
+      "row_ids_sha256": "3e6fafed8a207d06fb20c459403d5ce218964dd379e38d7106ddd2e92caa2098"
+    }
+  },
+  "ab_rows": 9000,
+  "features": [
+    "age",
+    "job",
+    "marital",
+    "education",
+    "default",
+    "housing",
+    "loan",
+    "contact",
+    "month",
+    "day_of_week",
+    "campaign",
+    "pdays",
+    "previous",
+    "poutcome",
+    "emp_var_rate",
+    "cons_price_idx",
+    "cons_conf_idx",
+    "euribor3m",
+    "nr_employed"
+  ]
+}

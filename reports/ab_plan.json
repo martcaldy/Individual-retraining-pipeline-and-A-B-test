@@ -1,0 +1,29 @@
+{
+  "versions": {
+    "A": "1",
+    "B": "2"
+  },
+  "scenario": "shifted",
+  "alpha": 0.05,
+  "power": 0.8,
+  "mde": 3,
+  "sigma_bound": 50,
+  "required_per_arm": 4361,
+  "target_per_arm": 4500,
+  "total": 9000,
+  "arrivals_per_day": 500,
+  "days": 18,
+  "start": "2026-01-01T00:00:00+00:00",
+  "end": "2026-01-19T00:00:00+00:00",
+  "seed": 713,
+  "first_id": 28831,
+  "unit": "one historical row per simulated participant",
+  "metric": "mean modeled profit per assigned request",
+  "threshold": 0.1,
+  "gross": 100,
+  "cost": 10,
+  "baseline_validation_mean": 0.9759650400582666,
+  "test": "two-sided Welch t test",
+  "rule": "complete window and positive B-A and p<0.05",
+  "outcome_source": "historical y; reaction under simulated contact policy"
+}

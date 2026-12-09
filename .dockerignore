@@ -1,5 +1,6 @@
 *
 !requirements.txt
 !registry-requirements.txt
+!requirements-linux.lock.txt
 !pipeline/
 !pipeline/**

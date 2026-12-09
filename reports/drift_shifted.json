@@ -1,0 +1,10 @@
+{
+  "scenario": "shifted",
+  "feature": "euribor3m",
+  "reference_n": 2060,
+  "current_n": 2060,
+  "method": "Wasserstein distance (normed)",
+  "score": 0.9999999999999998,
+  "threshold": 0.5,
+  "drift": true
+}

@@ -1,0 +1,11 @@
+{
+  "dag": "evaluate_ab",
+  "run_id": "before_20261209T061458422048",
+  "state": "success",
+  "scenario": null,
+  "start": "2026-12-09 06:15:04.627560+00:00",
+  "end": "2026-12-09 06:15:06.704006+00:00",
+  "tasks": {
+    "analyze_and_decide": "success"
+  }
+}

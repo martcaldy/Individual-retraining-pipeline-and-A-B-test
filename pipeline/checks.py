@@ -7,7 +7,7 @@ from mlflow import MlflowClient
 from sklearn.linear_model import LogisticRegression
 
 from .data import MODEL, REPORTS, save_json
-from .experiment import promote, summarize
+from .experiment import apply_decision, summarize
 from .models import load_version, registry_versions
 
 
@@ -32,26 +32,35 @@ def controls():
     plan = json.loads((REPORTS / "ab_plan.json").read_text())
     client = MlflowClient()
     copies = {}
+    previous = REPORTS / "controlled_checks.json"
+    if previous.exists():
+        saved = json.loads(previous.read_text())
+        if saved.get("source_versions") == plan["versions"] and saved.get("stages_after_win") == {
+                v.version: v.current_stage for v in registry_versions(name)}:
+            return saved
     for arm, version in plan["versions"].items():
         source = client.get_model_version(MODEL, version)
         item = mlflow.register_model(f"runs:/{source.run_id}/model", name)
         stage = "Production" if arm == "A" else "Staging"
         client.transition_model_version_stage(name, item.version, stage, archive_existing_versions=True)
         copies[arm] = item.version
+    stages_before = {v.version: v.current_stage for v in registry_versions(name)}
     arrays = []
     for arm in ("A", "B"):
         y = np.resize([0, 1], 4500)
         action = np.ones_like(y) if arm == "A" else y
         arrays.append(pd.DataFrame(dict(arm=arm, version=copies[arm], actual=y, action=action,
                          probability=np.where(action, .8, .05), profit=action*(100*y-10))))
-    win = summarize(pd.concat(arrays))
-    assert win["decision"] == "promote"
-    stage_map = promote(name, copies["A"], copies["B"])
-    neutral = pd.concat([arrays[0], arrays[0].assign(arm="B")])
+    neutral = pd.concat([arrays[0], arrays[0].assign(arm="B", version=copies["B"])])
     hold = summarize(neutral)
     assert hold["decision"] == "retain"
+    assert apply_decision(hold, name, copies["A"], copies["B"]) == stages_before
+    win = summarize(pd.concat(arrays))
+    assert win["decision"] == "promote"
+    stage_map = apply_decision(win, name, copies["A"], copies["B"])
     return save_json("controlled_checks.json", {"source": "constructed outcomes for technical checks only",
-                     "model": name, "win": win, "stages_after_win": stage_map, "equal_groups": hold})
+                     "model": name, "source_versions": plan["versions"], "stages_before": stages_before,
+                     "win": win, "stages_after_win": stage_map, "equal_groups": hold})
 
 
 def audit():

@@ -5,7 +5,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeout, sync_playwright
 
 REPORTS = Path(__file__).resolve().parents[1] / "reports"
 
@@ -22,8 +22,23 @@ def main():
         browser = p.chromium.launch(channel="msedge", headless=True)
         page = browser.new_page(viewport={"width": 1450, "height": 920}, device_scale_factor=1)
         page.goto(tracker + "/#/models/bank-deposit")
+        page.get_by_text("Version 2", exact=True).first.wait_for(timeout=45000)
+        intro = page.get_by_role("button", name="Try it now")
+        try:
+            intro.click(timeout=5000)
+        except PlaywrightTimeout:
+            pass
+        if not page.get_by_text("Production", exact=True).count():
+            page.get_by_role("switch", name="New model registry UI").click()
+            page.get_by_role("button", name="Disable", exact=True).click()
         page.get_by_text("Production", exact=True).first.wait_for(timeout=45000)
+        page.wait_for_timeout(550)
         page.screenshot(path=output / f"registry_{args.stage}.png")
+        if args.stage == "after":
+            page.goto(tracker + "/#/models/bank-controlled-demo")
+            page.get_by_text("Archived", exact=True).first.wait_for(timeout=30000)
+            page.get_by_text("Production", exact=True).first.wait_for(timeout=30000)
+            page.screenshot(path=output / "registry_controlled_release.png")
         page.goto(airflow + "/login/")
         password = subprocess.check_output(["docker", "compose", "exec", "-T", "airflow", "cat",
                          "/opt/airflow/standalone_admin_password.txt"], encoding="utf-8").strip()

@@ -1,0 +1,19 @@
+{
+  "dag": "monitor_and_retrain",
+  "run_id": "control_20261209T061400923301",
+  "state": "success",
+  "scenario": "control",
+  "start": "2026-12-09 06:14:13.723319+00:00",
+  "end": "2026-12-09 06:14:22.193201+00:00",
+  "tasks": {
+    "wait_for_batch": "success",
+    "check_drift": "success",
+    "decide_retrain": "success",
+    "train_pycaret": "skipped",
+    "check_quality": "skipped",
+    "register_staging": "skipped",
+    "open_ab": "skipped",
+    "skip_training": "success",
+    "quality_hold": "skipped"
+  }
+}

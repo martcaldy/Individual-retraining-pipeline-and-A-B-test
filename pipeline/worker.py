@@ -1,6 +1,5 @@
 import fcntl
 import json
-from pathlib import Path
 
 from flask import Flask, jsonify, request
 from mlflow import MlflowClient
@@ -9,7 +8,7 @@ from mlflow.exceptions import MlflowException
 from .data import DATA, REPORTS, SCENARIOS, STATE
 from .events import database, init
 from .experiment import evaluate, open_experiment
-from .models import at_stage, register, train
+from .models import register, train
 from .monitor import detect
 
 app = Flask(__name__)

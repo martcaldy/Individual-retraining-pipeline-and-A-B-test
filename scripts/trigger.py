@@ -6,7 +6,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from airflow.models import DagRun
+from airflow.models import DagModel, DagRun
 from airflow.utils.session import create_session
 
 
@@ -20,6 +20,13 @@ def main():
     if not args.label.replace("_", "").isalnum():
         parser.error("Use letters, digits, underscores for the evidence label")
     path = Path("/opt/homework/reports") / f"airflow_{args.label}.json"
+    for _ in range(60):
+        with create_session() as session:
+            if session.query(DagModel).filter_by(dag_id=args.dag, is_active=True).first():
+                break
+        time.sleep(2)
+    else:
+        raise SystemExit(f"Scheduler has not loaded {args.dag}. Check dags list-import-errors.")
     if args.reuse_success and path.exists():
         previous = json.loads(path.read_text())
         with create_session() as session:

@@ -1,0 +1,23 @@
+{
+  "run": "5447835e82c842c7b9f7cd9c23f167d1",
+  "scenario": "shifted",
+  "eligible": true,
+  "winner": "GradientBoostingClassifier",
+  "metrics": {
+    "accuracy": 0.8533624666181112,
+    "precision": 0.12195121951219512,
+    "recall": 0.07177033492822966,
+    "f1": 0.09036144578313253,
+    "roc_auc": 0.5238814286582315,
+    "confusion_matrix": [
+      [
+        3485,
+        216
+      ],
+      [
+        388,
+        30
+      ]
+    ]
+  }
+}

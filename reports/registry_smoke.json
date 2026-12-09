@@ -1,0 +1,10 @@
+{
+  "model": "bank-smoke-check",
+  "version": "2",
+  "stages_checked": [
+    "Staging",
+    "Production",
+    "Archived"
+  ],
+  "probabilities_match": true
+}
