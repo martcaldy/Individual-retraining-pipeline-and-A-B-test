@@ -1,0 +1,50 @@
+name: bank-ab-homework
+x-ml: &ml
+  image: bank-ab-ml:local
+  working_dir: /project
+  environment:
+    MLFLOW_TRACKING_URI: http://mlflow:5000
+    MLFLOW_ENABLE_SYSTEM_METRICS_LOGGING: "false"
+  volumes:
+    - ./pipeline:/project/pipeline:ro
+    - ./data:/project/data
+    - ./reports:/project/reports
+    - events:/project/state
+services:
+  mlflow:
+    <<: *ml
+    command: mlflow server --host 0.0.0.0 --port 5000 --workers 1 --backend-store-uri sqlite:////project/state/registry.db --artifacts-destination /project/state/artifacts
+    ports:
+      - "127.0.0.1:${MLFLOW_PORT:-15000}:5000"
+  router:
+    <<: *ml
+    depends_on: [mlflow]
+    command: gunicorn -w 1 --threads 4 --timeout 180 -b 0.0.0.0:8000 pipeline.router:app
+    ports:
+      - "127.0.0.1:${ROUTER_PORT:-18081}:8000"
+  worker:
+    <<: *ml
+    build: .
+    depends_on: [mlflow, router]
+    command: gunicorn -w 1 --threads 2 --timeout 7200 -b 0.0.0.0:8000 pipeline.worker:app
+  airflow:
+    image: apache/airflow:2.10.5-python3.11
+    command: standalone
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+      AIRFLOW__WEBSERVER__WORKERS: "1"
+      AIRFLOW__CORE__PARALLELISM: "2"
+      AIRFLOW__SCHEDULER__PARSING_PROCESSES: "1"
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/homework/dags
+    depends_on: [worker]
+    volumes:
+      - airflow_home:/opt/airflow
+      - ./dags:/opt/homework/dags:ro
+      - ./scripts:/opt/homework/scripts:ro
+      - ./reports:/opt/homework/reports
+    ports:
+      - "127.0.0.1:${AIRFLOW_PORT:-18080}:8080"
+volumes:
+  events:
+  airflow_home:
