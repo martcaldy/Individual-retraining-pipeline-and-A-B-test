@@ -1,0 +1,17 @@
+{
+  "fresh_run": true,
+  "csv_sha256": "74adfc578bf77a7ff4bb1ba4a9f8709d9e3c6907342959c2c8416847e0afb4d8",
+  "rows_compared": 9000,
+  "same_protocol_and_results": true,
+  "probability_tolerance": 1e-12,
+  "same_assignments_outcomes_reactions_and_profit": true,
+  "decision": "retain",
+  "difference": -3.9333333333333336,
+  "p_value": 5.176393295904983e-12,
+  "repeat_dag_runs": {
+    "control": "control_20261209T063225738520",
+    "shifted": "shifted_20261209T063307829653",
+    "before": "before_20261209T063350425993",
+    "final": "final_20261209T100918423779"
+  }
+}

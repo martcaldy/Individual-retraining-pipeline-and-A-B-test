@@ -1,6 +1,6 @@
 {
   "model": "bank-smoke-check",
-  "version": "2",
+  "version": "3",
   "stages_checked": [
     "Staging",
     "Production",
